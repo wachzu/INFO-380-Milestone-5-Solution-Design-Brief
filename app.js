@@ -1,11 +1,16 @@
 const $=id=>document.getElementById(id);
-let state={saved:[],selected:[]};
-try{const stored=JSON.parse(sessionStorage.getItem('gsu-planner'));if(stored&&Array.isArray(stored.saved)&&Array.isArray(stored.selected)){state.saved=[...new Set(stored.saved.filter(id=>SECTIONS.some(s=>s.id===id)))];state.selected=[...new Set(stored.selected.filter(id=>state.saved.includes(id)))];}}catch{}
+let storedSchedules=null,legacyPlan=null;
+try{storedSchedules=JSON.parse(localStorage.getItem(SCHEDULE_STORAGE_KEY));}catch{}
+try{legacyPlan=JSON.parse(sessionStorage.getItem('gsu-planner'));}catch{}
+let scheduleBook=restoreSchedules(storedSchedules,legacyPlan,new Set(SECTIONS.map(s=>s.id)));
+let state=activeSchedule(scheduleBook);
+function persistSchedules(){try{localStorage.setItem(SCHEDULE_STORAGE_KEY,JSON.stringify(scheduleBook));$('save-status').textContent='Saved on this browser';}catch{$('save-status').textContent='Browser saving unavailable · keep this tab open';}}
 const time=n=>`${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;
 const meeting=s=>`${s.days.join(' / ')} · ${time(s.start)}–${time(s.end)}`;
 let toastTimer;
 function toast(message){$('toast').textContent=message;$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),2400);}
-function save(){try{sessionStorage.setItem('gsu-planner',JSON.stringify(state));}catch{}render();}
+function save(){persistSchedules();render();}
+function renderScheduleControls(){const select=$('schedule-choice');select.replaceChildren(...scheduleBook.schedules.map(s=>{const option=document.createElement('option');option.value=s.id;option.textContent=s.name;return option;}));select.value=scheduleBook.activeId;$('delete-schedule').disabled=scheduleBook.schedules.length===1;}
 function toggleSaved(id){const exists=state.saved.includes(id);state.saved=exists?state.saved.filter(x=>x!==id):[...state.saved,id];if(exists)state.selected=state.selected.filter(x=>x!==id);save();toast(exists?'Section removed from your builder.':'Section saved. Select it in Schedule Builder.');}
 function renderSearch(){const query=$('query').value.toLowerCase().trim();const dept=$('department').value;const open=$('availability').value==='open';const filtered=COURSES.filter(([id,code,name,department])=>(!query||`${code} ${name}`.toLowerCase().includes(query))&&(!dept||department===dept)&&(!open||SECTIONS.some(s=>s.CourseID===id&&hasSeats(s))));$('result-count').textContent=`${filtered.length} courses`;
   $('results').innerHTML=filtered.length?filtered.map(([id,code,name,department,credits,prereq])=>{const sections=SECTIONS.filter(s=>s.CourseID===id);const saved=sections.filter(s=>state.saved.includes(s.id)).length;return `<a class="course-card course-link ${saved?'saved':''}" href="#course/${id}"><div class="course-code">${code} · ${department.toUpperCase()}</div><h3 class="course-title">${name}</h3><div class="section-line">${credits} credits &nbsp; · &nbsp; In person</div><div class="course-meta"><span>${sections.length} ${sections.length===1?'section':'sections'} offered</span><span class="seats">${sections.filter(s=>hasSeats(s)).length} with open seats</span></div><p class="prereq">Prerequisite: ${prereq||'None'}</p><div class="course-link-footer"><span>View course and sections</span>${saved?`<span>${saved} saved</span>`:'<span aria-hidden="true">＋</span>'}</div></a>`;}).join(''):'<div class="empty">No courses match your search. Try another course code or change your filters.</div>';
@@ -63,7 +68,7 @@ function renderBuilder(){const selected=SECTIONS.filter(s=>state.selected.includ
   }).join('');
   $('validation').className=selected.length&&errors.length?'has-errors':'';$('validation').innerHTML=`<h2 id="validation-title">${!selected.length?'Build your schedule':errors.length?'Schedule needs a few changes':'✓ Your schedule checks out'}</h2>${!selected.length?'<p>Select saved sections to see them on the calendar. Prerequisites, seats, duplicate sections, and time conflicts are checked automatically.</p>':errors.length?`<p>Resolve these issues before sending to registration.</p><ul>${errors.map(e=>`<li>${e.message}</li>`).join('')}</ul>`:'<p>Prerequisites are met, seats are available, and your selected sections have no duplicates or time overlaps.</p>'}`;
 }
-function render(){ $('saved-count').textContent=state.saved.length;document.querySelectorAll('.saved-badge').forEach(x=>x.textContent=state.saved.length);renderSearch();renderBuilder();if(location.hash.startsWith('#course/'))renderDetails();}
+function render(){renderScheduleControls();$('saved-count').textContent=state.saved.length;document.querySelectorAll('.saved-badge').forEach(x=>x.textContent=state.saved.length);renderSearch();renderBuilder();if(location.hash.startsWith('#course/'))renderDetails();}
 function route(){const builder=location.hash==='#builder';const details=location.hash.startsWith('#course/')&&renderDetails();$('search-page').hidden=builder||details;$('builder-page').hidden=!builder;$('course-page').hidden=!details;$('nav-search').classList.toggle('active',!builder);$('nav-builder').classList.toggle('active',builder);$('nav-search').toggleAttribute('aria-current',!builder);$('nav-builder').toggleAttribute('aria-current',builder);document.title=`GSU | ${builder?'Schedule Builder':details?'Course Details':'Course Search'}`;window.scrollTo(0,0);}
 const detailsPage=document.createElement('section');detailsPage.id='course-page';detailsPage.hidden=true;$('builder-page').before(detailsPage);
 $('department').innerHTML='<option value="">All departments</option>'+[...new Set(COURSES.map(c=>c[3]))].sort().map(department=>`<option>${department}</option>`).join('');
@@ -71,7 +76,19 @@ document.addEventListener('click',e=>{const button=e.target.closest('[data-save]
 $('candidates').addEventListener('change',e=>{const id=e.target.dataset.select;if(!id)return;state.selected=e.target.checked?[...state.selected,id]:state.selected.filter(x=>x!==id);save();document.querySelector(`[data-select="${id}"]`).focus();});
 $('filters').addEventListener('submit',e=>e.preventDefault());['query','department','availability'].forEach(id=>$(id).addEventListener(id==='query'?'input':'change',renderSearch));
 $('send').addEventListener('click',()=>{const selected=SECTIONS.filter(s=>state.selected.includes(s.id));if(validateSchedule(selected).length){$('validation').focus();$('validation').scrollIntoView({behavior:'smooth',block:'center'});toast('Your schedule needs changes before registration.');return;}$('dialog-summary').textContent=`Autumn 2026 · ${selected.length} courses · ${selected.reduce((n,s)=>n+s.credits,0)} credits`;$('registration').showModal();});
-$('close-dialog').addEventListener('click',()=>$('registration').close());$('reset').addEventListener('click',()=>{if(confirm('Clear all saved sections and reset this demo?')){state={saved:[],selected:[]};save();toast('Demo reset.');}});window.addEventListener('hashchange',route);render();route();
+$('close-dialog').addEventListener('click',()=>$('registration').close());
+$('schedule-choice').addEventListener('change',e=>{scheduleBook.activeId=e.target.value;state=activeSchedule(scheduleBook);save();toast('Schedule switched.');});
+let scheduleDialogMode='create';
+function openScheduleDialog(mode){scheduleDialogMode=mode;$('schedule-dialog-title').textContent=mode==='create'?'New schedule':'Rename schedule';$('schedule-name').value=mode==='create'?'':state.name;$('schedule-dialog-submit').textContent=mode==='create'?'Create schedule':'Save name';$('schedule-dialog').showModal();$('schedule-name').focus();}
+$('new-schedule').addEventListener('click',()=>openScheduleDialog('create'));
+$('rename-schedule').addEventListener('click',()=>openScheduleDialog('rename'));
+$('cancel-schedule').addEventListener('click',()=>$('schedule-dialog').close());
+$('schedule-form').addEventListener('submit',e=>{e.preventDefault();const input=$('schedule-name');const name=input.value.trim();if(!name){input.setCustomValidity('Enter a schedule name.');input.reportValidity();return;}if(scheduleDialogMode==='create')state=addSchedule(scheduleBook,name);else state.name=name;save();$('schedule-dialog').close();toast(scheduleDialogMode==='create'?'Schedule created.':'Schedule renamed.');});
+$('schedule-name').addEventListener('input',e=>e.target.setCustomValidity(''));
+$('delete-schedule').addEventListener('click',()=>{if(scheduleBook.schedules.length>1&&confirm(`Delete “${state.name}” and its saved sections?`)){removeSchedule(scheduleBook,state.id);state=activeSchedule(scheduleBook);save();toast('Schedule deleted.');}});
+$('reset').addEventListener('click',()=>{if(confirm('Clear all schedules and reset this demo?')){scheduleBook=restoreSchedules(null,null,new Set(SECTIONS.map(s=>s.id)));state=activeSchedule(scheduleBook);try{sessionStorage.removeItem('gsu-planner');}catch{}save();toast('Demo reset.');}});
+window.addEventListener('storage',e=>{if(e.key===SCHEDULE_STORAGE_KEY){try{scheduleBook=restoreSchedules(JSON.parse(e.newValue),null,new Set(SECTIONS.map(s=>s.id)));state=activeSchedule(scheduleBook);render();$('save-status').textContent='Saved on this browser';}catch{}}});
+window.addEventListener('hashchange',route);render();route();persistSchedules();
 
 
 

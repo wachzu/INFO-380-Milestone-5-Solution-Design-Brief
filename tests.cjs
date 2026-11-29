@@ -26,3 +26,25 @@ assert.ok(validateSchedule(pick('MATH-125-A-AA','MATH-125-A-AC')).some(e=>e.mess
 assert.ok(validateSchedule(pick('MATH-125-A-AA','MATH-125-B-BA')).some(e=>e.message.includes('only one')));
 for(const s of SECTIONS.filter(s=>s.lecture)){assert.equal(s.discussion.lecture,s.lecture.section);assert.ok(s.discussion.section.startsWith(s.lecture.section));}
 console.log('Passed original validation checks and linked lectures: both meetings, credits, discussion conflicts, valid alternate, full discussion, full lecture, mismatched parent, duplicate pairs, and all parent links.');
+const {restoreSchedules,activeSchedule,addSchedule,removeSchedule}=require('./schedules.js');
+const validIds=new Set(SECTIONS.map(s=>s.id));
+const book=restoreSchedules(null,{saved:['INFO-380-A','missing','INFO-380-A'],selected:['INFO-380-A','missing']},validIds);
+const first=activeSchedule(book);
+assert.deepEqual(first.saved,['INFO-380-A']);
+assert.deepEqual(first.selected,['INFO-380-A']);
+const second=addSchedule(book,'Morning classes');
+second.saved.push('MATH-125-A-AA');second.selected.push('MATH-125-A-AA');
+assert.deepEqual(first.saved,['INFO-380-A']);
+assert.equal(activeSchedule(book).id,second.id);
+const restored=restoreSchedules(JSON.parse(JSON.stringify(book)),null,validIds);
+assert.equal(restored.schedules.length,2);
+assert.equal(activeSchedule(restored).name,'Morning classes');
+restored.activeId=first.id;
+assert.deepEqual(activeSchedule(restored).selected,['INFO-380-A']);
+activeSchedule(restored).name='My original plan';
+assert.equal(restoreSchedules(JSON.parse(JSON.stringify(restored)),null,validIds).schedules[0].name,'My original plan');
+assert.equal(removeSchedule(restored,first.id),true);
+assert.equal(activeSchedule(restored).id,second.id);
+assert.equal(removeSchedule(restored,second.id),false);
+assert.equal(restoreSchedules({activeId:'missing',schedules:book.schedules},null,validIds).activeId,first.id);
+console.log('Passed schedule migration, independent plans, active switching, save/reload, rename, deletion, and last-schedule protection.');
