@@ -26,25 +26,44 @@ assert.ok(validateSchedule(pick('MATH-125-A-AA','MATH-125-A-AC')).some(e=>e.mess
 assert.ok(validateSchedule(pick('MATH-125-A-AA','MATH-125-B-BA')).some(e=>e.message.includes('only one')));
 for(const s of SECTIONS.filter(s=>s.lecture)){assert.equal(s.discussion.lecture,s.lecture.section);assert.ok(s.discussion.section.startsWith(s.lecture.section));}
 console.log('Passed original validation checks and linked lectures: both meetings, credits, discussion conflicts, valid alternate, full discussion, full lecture, mismatched parent, duplicate pairs, and all parent links.');
-const {restoreSchedules,activeSchedule,addSchedule,removeSchedule}=require('./schedules.js');
+const {restoreSchedules,activeSchedule,addSchedule,removeSchedule,removeSavedSection}=require('./schedules.js');
 const validIds=new Set(SECTIONS.map(s=>s.id));
+const migrated=restoreSchedules({version:1,activeId:'old-b',schedules:[
+  {id:'old-a',name:'Original',saved:['INFO-380-A','missing'],selected:['INFO-380-A']},
+  {id:'old-b',name:'Alternative',saved:['MATH-125-A-AA','INFO-380-A'],selected:['MATH-125-A-AA']}
+]},null,validIds);
+assert.equal(migrated.version,2);
+assert.deepEqual(migrated.saved,['INFO-380-A','MATH-125-A-AA']);
+assert.deepEqual(migrated.schedules[0].selected,['INFO-380-A']);
+assert.deepEqual(activeSchedule(migrated).selected,['MATH-125-A-AA']);
 const book=restoreSchedules(null,{saved:['INFO-380-A','missing','INFO-380-A'],selected:['INFO-380-A','missing']},validIds);
 const first=activeSchedule(book);
-assert.deepEqual(first.saved,['INFO-380-A']);
+assert.deepEqual(book.saved,['INFO-380-A']);
 assert.deepEqual(first.selected,['INFO-380-A']);
 const second=addSchedule(book,'Morning classes');
-second.saved.push('MATH-125-A-AA');second.selected.push('MATH-125-A-AA');
-assert.deepEqual(first.saved,['INFO-380-A']);
+assert.deepEqual(second.selected,[]);
+assert.deepEqual(book.saved,['INFO-380-A']);
+second.selected.push('INFO-380-A');
+book.saved.push('MATH-125-A-AA');
+assert.deepEqual(first.selected,['INFO-380-A']);
 assert.equal(activeSchedule(book).id,second.id);
 const restored=restoreSchedules(JSON.parse(JSON.stringify(book)),null,validIds);
 assert.equal(restored.schedules.length,2);
 assert.equal(activeSchedule(restored).name,'Morning classes');
+assert.deepEqual(restored.saved,['INFO-380-A','MATH-125-A-AA']);
 restored.activeId=first.id;
-assert.deepEqual(activeSchedule(restored).selected,['INFO-380-A']);
 activeSchedule(restored).name='My original plan';
 assert.equal(restoreSchedules(JSON.parse(JSON.stringify(restored)),null,validIds).schedules[0].name,'My original plan');
+removeSavedSection(restored,'INFO-380-A');
+assert.deepEqual(restored.saved,['MATH-125-A-AA']);
+assert.ok(restored.schedules.every(s=>!s.selected.includes('INFO-380-A')));
+const third=addSchedule(restored,'Third');
+assert.equal(removeSchedule(restored,third.id),true);
+assert.equal(activeSchedule(restored).id,second.id);
 assert.equal(removeSchedule(restored,first.id),true);
 assert.equal(activeSchedule(restored).id,second.id);
 assert.equal(removeSchedule(restored,second.id),false);
-assert.equal(restoreSchedules({activeId:'missing',schedules:book.schedules},null,validIds).activeId,first.id);
-console.log('Passed schedule migration, independent plans, active switching, save/reload, rename, deletion, and last-schedule protection.');
+assert.deepEqual(restored.saved,['MATH-125-A-AA']);
+assert.equal(restoreSchedules({...book,activeId:'missing'},null,validIds).activeId,first.id);
+assert.equal(restoreSchedules(null,null,validIds).schedules.length,1);
+console.log('Passed shared-pool migration, independent selections, empty new schedules, switching, save/reload, rename, cross-schedule removal, preceding schedule selection, and last-schedule protection.');
