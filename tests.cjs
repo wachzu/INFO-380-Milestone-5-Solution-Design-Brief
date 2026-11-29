@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {SECTIONS,validateSchedule}=require('./data.js');
+const {SECTIONS,validateSchedule,meetingsFor,hasSeats}=require('./data.js');
 const pick=(...ids)=>ids.map(id=>{const s=SECTIONS.find(s=>s.id===id);assert.ok(s,id);return s;});
 assert.equal(validateSchedule(pick('INFO-380-A','INFO-340-B')).length,0);
 assert.ok(validateSchedule([]).length);
@@ -11,4 +11,18 @@ const a=pick('INFO-380-A')[0];
 assert.equal(validateSchedule([a,{...a,id:'boundary',CourseID:'unique',start:a.end,end:a.end+60}]).length,0);
 assert.equal(validateSchedule([a,{...a,id:'other-day',CourseID:'unique',days:['Fri']}]).length,0);
 assert.equal(new Set(SECTIONS.map(s=>s.id)).size,SECTIONS.length);
-console.log('Passed: valid schedule, empty schedule, overlap, prerequisites, full seats, duplicate sections, adjacent times, different days, unique section IDs.');
+const calc=pick('MATH-125-A-AA')[0];
+assert.equal(meetingsFor(calc).length,2);
+assert.equal(calc.credits,5);
+assert.equal(validateSchedule([calc]).length,0);
+assert.ok(validateSchedule(pick('MATH-125-A-AA','INFO-380-B')).some(e=>e.overlap));
+assert.equal(validateSchedule(pick('MATH-125-A-AC','INFO-380-B')).length,0);
+assert.ok(!hasSeats(pick('MATH-125-A-AB')[0]));
+assert.ok(validateSchedule(pick('MATH-125-A-AB')).some(e=>e.message.includes('discussion AB is full')));
+assert.ok(!hasSeats({...calc,lecture:{...calc.lecture,enrolled:calc.lecture.capacity}}));
+assert.ok(validateSchedule([{...calc,lecture:{...calc.lecture,enrolled:calc.lecture.capacity}}]).some(e=>e.message.includes('lecture A is full')));
+assert.ok(validateSchedule([{...calc,discussion:{...calc.discussion,lecture:'B'}}]).some(e=>e.message.includes('belonging')));
+assert.ok(validateSchedule(pick('MATH-125-A-AA','MATH-125-A-AC')).some(e=>e.message.includes('only one')));
+assert.ok(validateSchedule(pick('MATH-125-A-AA','MATH-125-B-BA')).some(e=>e.message.includes('only one')));
+for(const s of SECTIONS.filter(s=>s.lecture)){assert.equal(s.discussion.lecture,s.lecture.section);assert.ok(s.discussion.section.startsWith(s.lecture.section));}
+console.log('Passed original validation checks and linked lectures: both meetings, credits, discussion conflicts, valid alternate, full discussion, full lecture, mismatched parent, duplicate pairs, and all parent links.');
