@@ -12,6 +12,21 @@ function renderSearch(){const query=$('query').value.toLowerCase().trim();const 
 }
 
 const descriptions={
+ '12401':'Limits, derivatives, and applications of differential calculus.',
+ '12601':'Explore multivariable calculus, vectors, and three-dimensional geometry.',
+ '13101':'Develop clear arguments through drafting, research, and revision.',
+ '14201':'Learn programming fundamentals through practical problem solving.',
+ '14301':'Organize data and build efficient algorithms with core data structures.',
+ '18002':'Explore living systems, evolution, and biological diversity.',
+ '22001':'Investigate cell structure, function, and communication.',
+ '14202':'Study atoms, chemical bonds, and the properties of matter.',
+ '15201':'Explore chemical reactions, equilibrium, and energy.',
+ '12101':'Apply mathematical models to motion, forces, and energy.',
+ '10101':'Explore behavior, cognition, and the foundations of psychology.',
+ '20901':'Design studies and evaluate evidence in psychological research.',
+ '20001':'Examine markets, incentives, and individual economic decisions.',
+ '20101':'Study economic growth, inflation, and national economic policy.',
+ '11001':'Explore the events and movements that shaped the modern world.',
  '38001':'Explore how teams discover user needs, define product strategy, prioritize work, and develop solutions. Connect product decisions to organizational goals through practical planning and design activities.',
  '34001':'Build interactive web experiences with client-side programming. Practice interface design, application state, and accessible user interactions.',
  '33001':'Design and query relational databases. Explore data modeling, integrity constraints, and how structured information supports applications.',
@@ -51,6 +66,7 @@ function renderBuilder(){const selected=SECTIONS.filter(s=>state.selected.includ
 function render(){ $('saved-count').textContent=state.saved.length;document.querySelectorAll('.saved-badge').forEach(x=>x.textContent=state.saved.length);renderSearch();renderBuilder();if(location.hash.startsWith('#course/'))renderDetails();}
 function route(){const builder=location.hash==='#builder';const details=location.hash.startsWith('#course/')&&renderDetails();$('search-page').hidden=builder||details;$('builder-page').hidden=!builder;$('course-page').hidden=!details;$('nav-search').classList.toggle('active',!builder);$('nav-builder').classList.toggle('active',builder);$('nav-search').toggleAttribute('aria-current',!builder);$('nav-builder').toggleAttribute('aria-current',builder);document.title=`GSU | ${builder?'Schedule Builder':details?'Course Details':'Course Search'}`;window.scrollTo(0,0);}
 const detailsPage=document.createElement('section');detailsPage.id='course-page';detailsPage.hidden=true;$('builder-page').before(detailsPage);
+$('department').innerHTML='<option value="">All departments</option>'+[...new Set(COURSES.map(c=>c[3]))].sort().map(department=>`<option>${department}</option>`).join('');
 document.addEventListener('click',e=>{const button=e.target.closest('[data-save]');if(button){const id=button.dataset.save;const source=button.closest('#course-page')?'course-page':'candidates';toggleSaved(id);const next=document.querySelector(`#${source} [data-save="${id}"]`);if(next)next.focus();else if(source==='candidates')$('nav-search').focus();}});
 $('candidates').addEventListener('change',e=>{const id=e.target.dataset.select;if(!id)return;state.selected=e.target.checked?[...state.selected,id]:state.selected.filter(x=>x!==id);save();document.querySelector(`[data-select="${id}"]`).focus();});
 $('filters').addEventListener('submit',e=>e.preventDefault());['query','department','availability'].forEach(id=>$(id).addEventListener(id==='query'?'input':'change',renderSearch));

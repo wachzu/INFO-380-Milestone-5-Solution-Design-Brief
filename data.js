@@ -13,7 +13,37 @@ const COURSES = [
   ['28101','ENGL 281','Intermediate Expository Writing','English',5,'ENGL 131',[
     ['A',['Tue','Thu'],660,710,25,19],['B',['Mon','Wed'],810,860,25,25]]],
   ['18001','INFO 180','Introduction to Data Science','Informatics',4,'',[
-    ['A',['Mon','Wed','Fri'],960,1010,60,42]]]
+    ['A',['Mon','Wed','Fri'],960,1010,60,42]]],
+  ['12401','MATH 124','Calculus I','Mathematics',5,'',[
+    ['A',['Mon','Wed','Fri'],720,770,90,71],['B',['Mon','Wed','Fri'],840,890,90,62]]],
+  ['12601','MATH 126','Calculus III','Mathematics',5,'MATH 125',[
+    ['A',['Mon','Wed','Fri'],780,830,90,76],['B',['Mon','Wed','Fri'],900,950,90,90]]],
+  ['13101','ENGL 131','Academic Writing','English',5,'',[
+    ['A',['Mon','Wed'],600,680,24,18],['B',['Tue','Thu'],840,920,24,24]]],
+  ['14201','CSE 142','Introduction to Programming','Computer Science',5,'',[
+    ['A',['Mon','Wed','Fri'],600,650,80,64],['B',['Tue','Thu'],780,860,80,70]]],
+  ['14301','CSE 143','Data Structures','Computer Science',5,'CSE 142',[
+    ['A',['Mon','Wed'],720,800,60,48],['B',['Tue','Thu'],900,980,60,60]]],
+  ['18002','BIOL 180','Introductory Biology','Biology',5,'',[
+    ['A',['Mon','Wed','Fri'],660,710,90,77],['B',['Mon','Wed','Fri'],840,890,90,65]]],
+  ['22001','BIOL 220','Cell Biology','Biology',5,'BIOL 180',[
+    ['A',['Tue','Thu'],600,680,60,49],['B',['Tue','Thu'],780,860,60,54]]],
+  ['14202','CHEM 142','General Chemistry','Chemistry',5,'',[
+    ['A',['Mon','Wed','Fri'],540,590,80,63],['B',['Mon','Wed','Fri'],780,830,80,80]]],
+  ['15201','CHEM 152','Chemical Reactions','Chemistry',5,'CHEM 142',[
+    ['A',['Tue','Thu'],660,740,70,57],['B',['Tue','Thu'],840,920,70,61]]],
+  ['12101','PHYS 121','Mechanics','Physics',5,'MATH 124',[
+    ['A',['Mon','Wed','Fri'],720,770,75,64],['B',['Mon','Wed','Fri'],900,950,75,55]]],
+  ['10101','PSYCH 101','Introduction to Psychology','Psychology',5,'',[
+    ['A',['Tue','Thu'],540,620,90,75],['B',['Tue','Thu'],720,800,90,82]]],
+  ['20901','PSYCH 209','Research Methods','Psychology',5,'PSYCH 101',[
+    ['A',['Mon','Wed'],810,890,35,28],['B',['Tue','Thu'],960,1040,35,35]]],
+  ['20001','ECON 200','Microeconomics','Economics',5,'',[
+    ['A',['Mon','Wed'],630,710,80,68],['B',['Tue','Thu'],810,890,80,54]]],
+  ['20101','ECON 201','Macroeconomics','Economics',5,'ECON 200',[
+    ['A',['Mon','Wed'],900,980,80,80],['B',['Tue','Thu'],600,680,80,80]]],
+  ['11001','HIST 110','The Modern World','History',5,'',[
+    ['A',['Mon','Wed'],840,920,50,36],['B',['Tue','Thu'],960,1040,50,42]]]
 ];
 const DISCUSSIONS = {
   A: [['AA',['Tue'],600,650,30,22],['AB',['Thu'],780,830,30,30],['AC',['Tue'],900,950,30,16]],
