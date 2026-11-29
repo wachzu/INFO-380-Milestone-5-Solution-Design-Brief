@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');
+const {SECTIONS,validateSchedule}=require('./data.js');
+const pick=(...ids)=>ids.map(id=>{const s=SECTIONS.find(s=>s.id===id);assert.ok(s,id);return s;});
+assert.equal(validateSchedule(pick('INFO-380-A','INFO-340-B')).length,0);
+assert.ok(validateSchedule([]).length);
+assert.ok(validateSchedule(pick('INFO-380-A','INFO-340-A')).some(e=>e.overlap));
+assert.ok(validateSchedule(pick('INFO-441-A')).some(e=>e.message.includes('prerequisite')));
+assert.ok(validateSchedule(pick('INFO-380-C')).some(e=>e.message.includes('full')));
+assert.ok(validateSchedule(pick('INFO-380-A','INFO-380-B')).some(e=>e.message.includes('only one')));
+const a=pick('INFO-380-A')[0];
+assert.equal(validateSchedule([a,{...a,id:'boundary',CourseID:'unique',start:a.end,end:a.end+60}]).length,0);
+assert.equal(validateSchedule([a,{...a,id:'other-day',CourseID:'unique',days:['Fri']}]).length,0);
+assert.equal(new Set(SECTIONS.map(s=>s.id)).size,SECTIONS.length);
+console.log('Passed: valid schedule, empty schedule, overlap, prerequisites, full seats, duplicate sections, adjacent times, different days, unique section IDs.');
